@@ -2,7 +2,6 @@
 title: 'Por qué este sitio existe'
 date: 2026-12-07
 description: 'Un lugar para escribir sobre ingeniería, automatización, software e inteligencia artificial, sin la presión de vender nada.'
-tags: [personal, ingenieria, ia]
 draft: false
 ---
 

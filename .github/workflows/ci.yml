@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   check:
-    name: Build and validate
+    name: Pruebas y build
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -28,11 +28,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and check
+      - name: Pruebas unitarias, build y validaciones
         run: npm run check
-
-      - name: Check production output
-        run: npm run check:prod
-
-      - name: Check formatting
-        run: npm run format:check

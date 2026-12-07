@@ -17,6 +17,8 @@ yarn-error.log*
 # Build & Output
 # =====================
 dist/
+# CSS generado por Tailwind; se reconstruye con npm run build.
+assets/css/tailwind.css
 build/
 .vercel/
 .next/

@@ -14,8 +14,6 @@ const checks = [
   { path: '/blog/feed.xml', status: 200, contains: '<rss' },
   { path: '/sitemap.xml', status: 200, contains: '<urlset' },
   { path: '/robots.txt', status: 200, contains: 'Sitemap:' },
-  { path: '/site.webmanifest', status: 200, contains: 'Inge Fonsi' },
-  { path: '/.well-known/security.txt', status: 200, contains: 'Contact:' },
   { path: '/assets/img/og.png', status: 200, contains: null },
   { path: '/assets/doc/CV_Oscar_Ochoa_2026.pdf', status: 200, contains: null },
   { path: '/no-existe', status: 404, contains: 'Esta página no existe' },

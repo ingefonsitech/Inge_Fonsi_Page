@@ -1,67 +1,47 @@
 /**
  * build.mjs — genera el sitio completo en dist/.
  *
- * Responsabilidades:
- * 1. Cargar variables de entorno locales (.env / .env.local).
- * 2. Leer los posts en Markdown y los proyectos en JSON.
- * 3. Renderizar páginas, blog, sitemap y RSS.
- * 4. Copiar assets y archivos estáticos.
+ * 1. Lee los posts en Markdown.
+ * 2. Renderiza páginas, blog, sitemap y RSS.
+ * 3. Copia assets y archivos estáticos.
  *
- * Regla del arnés: nunca se edita dist/ a mano.
+ * Regla: nunca se edita dist/ a mano.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { marked } from 'marked';
+import {
+  escapeHtml,
+  escapeXml,
+  formatDate,
+  isoDate,
+  jsonLdScript,
+  parsePage,
+  replaceTokens,
+} from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const DEV = process.argv.includes('--dev');
 const BUILD_DATE = new Date();
-const TODAY = BUILD_DATE.toISOString().slice(0, 10);
+const TODAY = isoDate(BUILD_DATE);
 
 // ---------------------------------------------------------------------------
-// Entorno
+// Configuración pública del sitio
 // ---------------------------------------------------------------------------
-function loadEnvFile(file) {
-  if (!fs.existsSync(file)) return;
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
-  for (const line of lines) {
-    if (!line || line.trim().startsWith('#') || !line.includes('=')) continue;
-    const index = line.indexOf('=');
-    const key = line.slice(0, index).trim();
-    let value = line.slice(index + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    if (key && !(key in process.env)) process.env[key] = value;
-  }
-}
-
-loadEnvFile(path.join(ROOT, '.env'));
-loadEnvFile(path.join(ROOT, '.env.local'));
-
-const isVercel = process.env.VERCEL === '1';
-
 const config = {
-  siteUrl: (process.env.SITE_URL || 'https://ingefonsi.vercel.app').replace(/\/+$/, ''),
-  email: process.env.CONTACT_EMAIL || 'oscar@ingefonsi.com',
-  github: process.env.GITHUB_URL || 'https://github.com/ingefonsitech',
-  linkedin: process.env.LINKEDIN_URL || 'https://linkedin.com/in/ingefonsi',
+  siteUrl: 'https://ingefonsi.vercel.app',
+  email: 'oscar@ingefonsi.com',
+  github: 'https://github.com/ingefonsitech',
+  linkedin: 'https://linkedin.com/in/ingefonsi',
   cvUrl: '/assets/doc/CV_Oscar_Ochoa_2026.pdf',
   ogImage: '/assets/img/og.png',
 };
 
-if (isVercel && !process.env.CONTACT_EMAIL) {
-  console.warn('⚠️  CONTACT_EMAIL no está definido en Vercel; se usa oscar@ingefonsi.com.');
-}
-
 // ---------------------------------------------------------------------------
-// Utilidades
+// Utilidades de archivos
 // ---------------------------------------------------------------------------
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -79,44 +59,6 @@ function copy(rel) {
   fs.cpSync(source, target, { recursive: true });
 }
 
-function escapeHtml(value = '') {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
-function escapeXml(value = '') {
-  return escapeHtml(value);
-}
-
-function isoDate(date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function formatDate(date) {
-  return new Intl.DateTimeFormat('es-CO', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
-
-function jsonLdScript(value) {
-  const json = JSON.stringify(value, null, 2).replaceAll('<', '\\u003c');
-  return `<script type="application/ld+json">\n${json}\n</script>`;
-}
-
-function parsePage(raw) {
-  const source = raw.replace(/^\uFEFF/, '');
-  const match = source.match(/^<!--PAGE\s*([\s\S]*?)-->\s*/);
-  if (!match) throw new Error('La página no tiene el bloque <!--PAGE { ... } -->.');
-  return { meta: JSON.parse(match[1]), body: source.slice(match[0].length) };
-}
-
 const tokens = {
   SITE_URL: config.siteUrl,
   CONTACT_EMAIL: config.email,
@@ -126,17 +68,7 @@ const tokens = {
   YEAR: String(BUILD_DATE.getFullYear()),
 };
 
-function applyTokens(html, extra = {}) {
-  let output = html;
-  for (const [key, value] of Object.entries({ ...tokens, ...extra })) {
-    output = output.replaceAll(`{{${key}}}`, value);
-  }
-  const leftover = output.match(/\{\{[A-Z_]+\}\}/g);
-  if (leftover) {
-    throw new Error(`Tokens sin reemplazar: ${[...new Set(leftover)].join(', ')}`);
-  }
-  return output;
-}
+const applyTokens = (html, extra = {}) => replaceTokens(html, { ...tokens, ...extra });
 
 // ---------------------------------------------------------------------------
 // Datos estructurados
@@ -260,6 +192,7 @@ function loadPosts() {
       const data = parsed.data;
       if (!data.title) throw new Error(`${file}: falta el campo title.`);
       if (!data.date) throw new Error(`${file}: falta el campo date.`);
+      if (!data.description) throw new Error(`${file}: falta el campo description.`);
 
       const date = new Date(data.date);
       if (Number.isNaN(date.getTime())) throw new Error(`${file}: date no es válida.`);
@@ -273,8 +206,7 @@ function loadPosts() {
         file,
         slug,
         title: data.title,
-        description: data.description || '',
-        tags: Array.isArray(data.tags) ? data.tags : [],
+        description: data.description,
         draft: data.draft === true,
         date,
         content: parsed.content,
@@ -303,59 +235,6 @@ function renderPostList(posts) {
 }
 
 // ---------------------------------------------------------------------------
-// Proyectos
-// ---------------------------------------------------------------------------
-function loadProjects() {
-  const file = path.join(ROOT, 'content', 'projects.json');
-  if (!fs.existsSync(file)) return [];
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!Array.isArray(data)) throw new Error('content/projects.json debe ser un array.');
-  return data;
-}
-
-function renderProjects(projects) {
-  const includeDrafts = DEV || process.env.SHOW_DEMO_PROJECTS === 'true';
-  const visible = projects.filter((project) => includeDrafts || project.draft !== true);
-
-  if (!visible.length) {
-    return `
-      <div class="panel-ff p-8 md:p-10">
-        <p class="font-mono text-sm leading-relaxed text-text-muted">
-          Estoy rehaciendo los proyectos desde cero. Mientras tanto, el código y los experimentos
-          están en GitHub.
-        </p>
-        <a href="${escapeHtml(config.github)}" target="_blank" rel="noopener" class="mt-6 inline-flex items-center gap-2 border border-accent-cyan px-5 py-3 font-montserrat text-xs font-bold uppercase tracking-wider text-accent-cyan transition-colors hover:bg-accent-cyan hover:text-black">
-          Ver GitHub ↗
-        </a>
-      </div>`;
-  }
-
-  return `<div class="grid gap-6 md:grid-cols-2">${visible
-    .map(
-      (project) => `
-      <article class="panel-ff flex h-full flex-col p-6">
-        <div class="mb-3 flex items-start justify-between gap-3">
-          <h2 class="font-oswald text-xl uppercase tracking-wider text-white">${escapeHtml(project.name)}</h2>
-          ${project.draft === true ? '<span class="border border-accent-orange px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-accent-orange">Demo</span>' : ''}
-        </div>
-        <p class="flex-grow font-mono text-sm leading-relaxed text-text-muted">${escapeHtml(project.description)}</p>
-        <div class="my-4 flex flex-wrap gap-2">
-          ${(project.stack || [])
-            .map(
-              (tech) =>
-                `<span class="border border-accent-cyan/30 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-accent-cyan">${escapeHtml(tech)}</span>`,
-            )
-            .join('')}
-        </div>
-        <a href="${escapeHtml(project.repo)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-oswald text-sm uppercase tracking-wider text-accent-cyan transition-colors hover:text-accent-orange">
-          Ver en GitHub ↗
-        </a>
-      </article>`,
-    )
-    .join('\n')}</div>`;
-}
-
-// ---------------------------------------------------------------------------
 // Render de documento
 // ---------------------------------------------------------------------------
 const templates = {
@@ -379,9 +258,6 @@ function renderDocument(meta, body, schema) {
         `<meta property="article:modified_time" content="${escapeHtml(meta.article.modified || meta.article.published)}">`,
         `<meta property="article:author" content="${escapeHtml(`${config.siteUrl}/about/`)}">`,
         `<meta property="article:section" content="${escapeHtml(meta.article.section || 'Ingeniería')}">`,
-        ...(meta.article.tags || []).map(
-          (tag) => `<meta property="article:tag" content="${escapeHtml(tag)}">`,
-        ),
       ].join('\n    ')
     : '';
 
@@ -418,12 +294,7 @@ function buildPage(rel) {
     throw new Error(`${rel}: la metadata PAGE requiere title, description, path y out.`);
   }
 
-  let renderedBody = body;
-  renderedBody = renderedBody.replaceAll(
-    '{{LATEST_POSTS}}',
-    renderPostList(latestPosts.slice(0, 3)),
-  );
-  renderedBody = renderedBody.replaceAll('{{PROJECTS}}', renderProjects(projects));
+  const renderedBody = body.replaceAll('{{LATEST_POSTS}}', renderPostList(latestPosts.slice(0, 3)));
 
   const schema = schemaFor(meta.schema || 'none', {
     path: pathname,
@@ -444,15 +315,11 @@ fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
 const posts = loadPosts();
-const visiblePosts = posts
-  .filter((post) => DEV || !post.draft || process.env.SHOW_DEMO_POSTS === 'true')
-  .sort((a, b) => b.date - a.date);
+const visiblePosts = posts.filter((post) => DEV || !post.draft).sort((a, b) => b.date - a.date);
 
-const projects = loadProjects();
 const latestPosts = visiblePosts;
 
 console.log(`→ Posts: ${visiblePosts.length} visibles de ${posts.length}`);
-console.log(`→ Proyectos: ${projects.length} en content/projects.json`);
 
 console.log('→ Generando páginas');
 for (const page of [
@@ -501,7 +368,6 @@ for (const post of visiblePosts) {
         article: {
           published: post.date.toISOString(),
           modified: post.date.toISOString(),
-          tags: post.tags,
         },
       },
       body,
@@ -560,9 +426,6 @@ write('blog/feed.xml', rss);
 console.log('→ Copiando assets y archivos estáticos');
 copy('assets');
 copy('robots.txt');
-copy('site.webmanifest');
-write('.well-known/security.txt', applyTokens(read('.well-known/security.txt')));
 copy('googlebc5500a8c8f900af.html');
-copy('favicon.ico');
 
-console.log(`✓ Build listo en dist/ (${isVercel ? 'producción' : 'local'})`);
+console.log('✓ Build listo en dist/');

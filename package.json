@@ -1,6 +1,6 @@
 {
   "name": "ingefonsi-site",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Sitio personal y blog de Oscar Ochoa (Inge Fonsi).",
   "type": "module",
@@ -10,16 +10,12 @@
   "scripts": {
     "css": "tailwindcss -i ./assets/css/tailwind-input.css -o ./assets/css/tailwind.css --minify",
     "build": "npm run css && node scripts/build.mjs",
-    "build:dev": "npm run css && node scripts/build.mjs --dev",
-    "dev": "npm run build:dev && node scripts/serve.mjs",
+    "dev": "npm run css && node scripts/build.mjs --dev && node scripts/serve.mjs",
     "preview": "node scripts/serve.mjs",
     "new": "node scripts/new-post.mjs",
-    "check": "npm run build && node scripts/check.mjs && npm run lint:html",
-    "check:prod": "node scripts/build.mjs && node scripts/check.mjs --prod && npm run lint:html",
-    "lint:html": "html-validate \"dist/**/*.html\"",
-    "smoke": "node scripts/smoke.mjs",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "test": "node --test tests",
+    "check": "npm test && npm run build && node scripts/check.mjs --prod && html-validate \"dist/**/*.html\"",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",
@@ -29,7 +25,6 @@
     "baseline-browser-mapping": "^2.11.42",
     "caniuse-lite": "^1.0.30001832",
     "html-validate": "^11.27.0",
-    "prettier": "^3.0.0",
     "tailwindcss": "^3.4.19"
   }
 }

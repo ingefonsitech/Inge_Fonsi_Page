@@ -33,10 +33,6 @@
     });
   }
 
-  // Año del footer
-  const year = document.querySelector('[data-year]');
-  if (year) year.textContent = String(new Date().getFullYear());
-
   // Enlace activo
   const path = window.location.pathname.replace(/index\.html$/, '');
   document.querySelectorAll('[data-nav-link]').forEach((link) => {
