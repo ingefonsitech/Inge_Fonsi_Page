@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.git/
+package-lock.json
+reports/
+docs/archive/
+assets/fonts/
+assets/doc/
+assets/css/tailwind.css
+assets/img/*.png
+*.pdf
+google*.html
+
+# Fragmento de plantilla: cierra <body> y <html> en build.mjs, no aquí.
+_partials/head.html

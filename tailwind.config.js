@@ -1,12 +1,15 @@
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   content: [
-    "./index.html",
-    "./about/**/*.html",
-    "./proyectos/**/*.html",
-    "./servicios/**/*.html",
-    "./blog/**/*.html",
-    "./assets/js/**/*.js"
+    './index.html',
+    './404.html',
+    './about/**/*.html',
+    './proyectos/**/*.html',
+    './privacidad/**/*.html',
+    './blog/_templates/**/*.html',
+    './blog/posts/**/*.md',
+    './_partials/**/*.html',
+    './assets/js/**/*.js',
   ],
   theme: {
     extend: {
@@ -26,4 +29,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+};

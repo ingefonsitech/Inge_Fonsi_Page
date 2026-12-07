@@ -1,0 +1,45 @@
+<main id="contenido" class="mx-auto min-h-screen max-w-3xl px-6 pb-24 pt-20">
+  <a
+    href="/blog/"
+    class="font-mono text-xs uppercase tracking-widest text-text-muted transition-colors hover:text-accent-cyan"
+  >
+    ← Volver al blog
+  </a>
+
+  <article class="mt-8">
+    <header class="mb-10 border-b border-border-dim pb-8">
+      <div
+        class="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-widest text-text-muted"
+      >
+        <time datetime="{{DATE_ISO}}">{{DATE}}</time>
+        <span aria-hidden="true">·</span>
+        <span>{{READING_TIME}} min de lectura</span>
+      </div>
+      <h1
+        class="mt-4 font-oswald text-3xl font-bold uppercase tracking-wider text-white md:text-5xl"
+      >
+        {{TITLE}}
+      </h1>
+      <p class="mt-4 font-mono text-base leading-relaxed text-text-muted">{{DESCRIPTION}}</p>
+    </header>
+
+    <div class="prose">{{CONTENT}}</div>
+  </article>
+
+  <footer class="mt-16 border-t border-border-dim pt-8">
+    <p class="font-mono text-sm leading-relaxed text-text-muted">
+      Gracias por leer. Si quieres comentarlo, escríbeme a
+      <a
+        href="mailto:{{CONTACT_EMAIL}}"
+        class="text-accent-cyan transition-colors hover:text-accent-orange"
+        >{{CONTACT_EMAIL}}</a
+      >.
+    </p>
+    <a
+      href="/blog/"
+      class="mt-6 inline-block font-oswald text-sm uppercase tracking-wider text-accent-cyan transition-colors hover:text-accent-orange"
+    >
+      ← Más posts
+    </a>
+  </footer>
+</main>

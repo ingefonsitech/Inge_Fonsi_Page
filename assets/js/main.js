@@ -1,150 +1,73 @@
-/**
- * main.js — Inge Fonsi Landing
- * Responsabilidades:
- * 1. Inicializar animaciones de scroll (GSAP + ScrollTrigger)
- * 2. Manejar lógica de Alpine.js para interactividad (formularios, tabs)
- * 3. Controlar efectos de telemetría y contadores
- * 4. Gestión de transiciones de fondo
- */
+(() => {
+  'use strict';
 
-// Registrar ScrollTrigger
+  // Menú móvil
+  const menuButton = document.querySelector('[data-menu-toggle]');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const openIcon = document.querySelector('[data-menu-icon-open]');
+  const closeIcon = document.querySelector('[data-menu-icon-close]');
 
+  function setMenu(open) {
+    if (!menuButton || !mobileMenu) return;
+    mobileMenu.hidden = !open;
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    if (openIcon) openIcon.classList.toggle('hidden', open);
+    if (closeIcon) closeIcon.classList.toggle('hidden', !open);
+  }
 
-gsap.registerPlugin(ScrollTrigger);
+  if (menuButton && mobileMenu) {
+    menuButton.addEventListener('click', () => setMenu(mobileMenu.hidden));
 
-document.addEventListener('DOMContentLoaded', () => {
-    // System initialized (Producción)
-
-    // Animación de entrada inicial del Hero (KERN style)
-    const heroTl = gsap.timeline();
-
-    // Ocultar elementos para inicializar (solo si existen)
-    const heroElements = document.querySelectorAll('[data-gsap-load]');
-    if (document.querySelector('#hero')) {
-        // Los estados iniciales ya están en CSS para evitar CLS
-
-
-        heroTl.to('.hero-word', {
-            y: '0%',
-            opacity: 1,
-            duration: 1.2,
-            stagger: 0.15,
-            ease: 'expo.out'
-        })
-            .to(heroElements, {
-                opacity: 1,
-                y: 0,
-                duration: 0.8,
-                stagger: 0.1,
-                ease: 'power3.out'
-            }, "-=0.6");
-
-        // Efecto texto KERN en Scroll
-        if (document.querySelector('#hero-scroll-fade')) {
-            gsap.to('#hero-scroll-fade', {
-                y: -100,
-                opacity: 0,
-                scale: 0.95,
-                scrollTrigger: {
-                    trigger: '#hero',
-                    start: 'top top',
-                    end: 'center top',
-                    scrub: 1
-                }
-            });
-        }
-
-        if (document.querySelector('#scroll-indicator-wrap')) {
-            gsap.to('#scroll-indicator-wrap', {
-                opacity: 0,
-                y: -30,
-                scrollTrigger: {
-                    trigger: '#hero',
-                    start: 'top top',
-                    end: 'center top',
-                    scrub: 1
-                }
-            });
-        }
-    }
-
-    // === FASE 4: Transición de fondo en 3 etapas MÁS EVIDENTE ===
-    if (document.querySelector('#services')) {
-        ScrollTrigger.create({
-            trigger: '#services',
-            start: 'top 60%',
-            onEnter: () => gsap.to('body', { backgroundColor: '#000000', duration: 1.5, overwrite: "auto" }),
-            onLeaveBack: () => gsap.to('body', { backgroundColor: '#0c0d12', duration: 1.5, overwrite: "auto" })
-        });
-    }
-
-    if (document.querySelector('#contact')) {
-        ScrollTrigger.create({
-            trigger: '#contact',
-            start: 'top 60%',
-            onEnter: () => gsap.to('body', { backgroundColor: '#08121f', duration: 1.5, overwrite: "auto" }),
-            onLeaveBack: () => gsap.to('body', { backgroundColor: '#000000', duration: 1.5, overwrite: "auto" })
-        });
-    }
-
-    // === FASE 4: Fade-up en elementos de texto e imágenes (secciones) ===
-    const fadeElements = gsap.utils.toArray('section:not(#hero) .section-label, section:not(#hero) h2, section:not(#hero) .font-mono > p, section:not(#hero) .panel-ff, section:not(#hero) .relative > h3, section:not(#hero) form');
-
-    fadeElements.forEach(el => {
-        if (el) {
-            gsap.fromTo(el,
-                { opacity: 0, y: 40 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    duration: 0.8,
-                    ease: "power3.out",
-                    scrollTrigger: {
-                        trigger: el,
-                        start: "top 85%",
-                        toggleActions: "play none none none"
-                    }
-                }
-            );
-        }
+    mobileMenu.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMenu(false));
     });
 
-    // === FASE 4: Animación de contadores e inicialización de telemetría ===
-    const counters = document.querySelectorAll('.counter');
-    counters.forEach(counter => {
-        const target = parseInt(counter.getAttribute('data-target'), 10);
-        animateCounter(counter, target);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMenu(false);
     });
 
-    // === Telemetría (Barra de progreso Horizontal superior) ===
-    // === Finalize: Init Lucide ===
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-        console.log('--- Icons Initialized ---');
+    const desktop = window.matchMedia('(min-width: 768px)');
+    desktop.addEventListener('change', (event) => {
+      if (event.matches) setMenu(false);
+    });
+  }
+
+  // Año del footer
+  const year = document.querySelector('[data-year]');
+  if (year) year.textContent = String(new Date().getFullYear());
+
+  // Enlace activo
+  const path = window.location.pathname.replace(/index\.html$/, '');
+  document.querySelectorAll('[data-nav-link]').forEach((link) => {
+    const href = link.getAttribute('href');
+    if (!href) return;
+    const isHome = href === '/' && (path === '/' || path === '');
+    const isSection = href !== '/' && (path === href || path.startsWith(href));
+    if (isHome || isSection) {
+      link.setAttribute('aria-current', 'page');
+      link.classList.add('nav-active');
     }
+  });
 
-    
-    console.log('--- System: Optimized Restoration Applied (v2.1) ---');
-});
+  // Barra de progreso de lectura
+  const progress = document.querySelector('[data-scroll-progress]');
+  if (progress) {
+    let frame = 0;
 
-/**
- * Función para animar contadores numéricos
- * @param {HTMLElement} el - Elemento a animar
- * @param {number} target - Valor final
- */
-const animateCounter = (el, target) => {
-    let obj = { val: 0 };
-    gsap.to(obj, {
-        val: target,
-        duration: 2.5,
-        ease: "power3.out",
-        scrollTrigger: {
-            trigger: el,
-            start: "top 90%",
-            toggleActions: "play none none none"
-        },
-        onUpdate: () => {
-            el.textContent = Math.floor(obj.val) + (target > 1000 ? "+" : "");
-        }
-    });
-};
+    const update = () => {
+      frame = 0;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      progress.style.width = `${(ratio * 100).toFixed(2)}%`;
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+  }
+})();
