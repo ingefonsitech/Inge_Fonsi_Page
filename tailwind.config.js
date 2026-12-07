@@ -9,6 +9,7 @@ export default {
     './blog/_templates/**/*.html',
     './blog/posts/**/*.md',
     './_partials/**/*.html',
+    './scripts/**/*.mjs',
     './assets/js/**/*.js',
   ],
   theme: {
